@@ -1,6 +1,6 @@
-//! Murmur's text pipeline, shared by every desktop platform.
+//! Saymuse's text pipeline, shared by every desktop platform.
 //!
-//! Ported from the macOS app (`Sources/Murmur/Personalization/TextRules.swift`,
+//! Ported from the macOS app (`TextRules.swift`,
 //! `SpokenLists.swift`, `Cleanup/*.swift`, `Transcription/TranscriptionEngine.swift`).
 //! Nothing in this crate touches the OS, so it is fully unit-tested on any machine.
 

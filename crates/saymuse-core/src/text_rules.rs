@@ -34,7 +34,7 @@ impl Tone {
     }
 }
 
-/// A word or name Murmur should always spell your way. `misheard` holds spellings the speech
+/// A word or name Saymuse should always spell your way. `misheard` holds spellings the speech
 /// model produced instead, which are replaced automatically.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct VocabularyEntry {
@@ -49,7 +49,7 @@ impl VocabularyEntry {
     }
 }
 
-/// Say the trigger phrase on its own and Murmur types the expansion instead.
+/// Say the trigger phrase on its own and Saymuse types the expansion instead.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Snippet {
     pub trigger: String,
@@ -400,7 +400,7 @@ pub fn apply_tone(text: &str, tone: Tone, keep_capitalized: &[String]) -> String
 
 // MARK: Learning from corrections
 
-/// Looks at how the user edited a field right after Murmur typed into it. If they replaced a
+/// Looks at how the user edited a field right after Saymuse typed into it. If they replaced a
 /// word or short phrase *inside the dictated text* with a similar-looking one (fixing a
 /// misheard name, say), returns (what was heard, what they meant).
 ///
@@ -436,7 +436,7 @@ pub fn correction(inserted: &str, before: &str, after: &str) -> Option<(String, 
         return None;
     }
 
-    // The edit must fall inside the text Murmur inserted.
+    // The edit must fall inside the text Saymuse inserted.
     let trimmed_insert = inserted.trim();
     if trimmed_insert.is_empty() {
         return None;
@@ -635,7 +635,7 @@ mod tests {
 
     #[test]
     fn leaves_normal_text_alone() {
-        let normal = "Please ask Jaskaran to send the Murmur build to Harpreet before the demo.";
+        let normal = "Please ask Jaskaran to send the Saymuse build to Harpreet before the demo.";
         assert_eq!(fix_title_case(normal, &[]), normal);
     }
 

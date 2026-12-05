@@ -1,4 +1,4 @@
-// Murmur's settings, onboarding and tutorial window. Plain JS, no build step.
+// Saymuse's settings, onboarding and tutorial window. Plain JS, no build step.
 // Outside Tauri (opened in a browser) it runs on demo data so the layout can be checked.
 
 const TAURI = window.__TAURI__;
@@ -155,7 +155,7 @@ function ollamaPanel() {
   const pulling = pull && pull.model === model && pull.status !== 'success' && pull.status !== 'error';
   return `<div class="card">
     <div class="row"><div class="label">Ollama ${ollama.running ? '<span class="badge ok">running</span>' : '<span class="badge bad">not running</span>'}
-      <small>${ollama.running ? 'Murmur talks to it at 127.0.0.1:11434.' : 'Install Ollama, start it, then come back. Dictation works without it in the meantime.'}</small></div>
+      <small>${ollama.running ? 'Saymuse talks to it at 127.0.0.1:11434.' : 'Install Ollama, start it, then come back. Dictation works without it in the meantime.'}</small></div>
       ${ollama.running ? '<button data-act="ollama-refresh">Check again</button>' : '<button class="primary" data-open="ollama">Get Ollama</button> <button data-act="ollama-refresh">Check again</button>'}</div>
     <div class="row"><div class="label">Model<small>${esc(state.ollamaModels.find(m => m.id === model)?.note || '')}</small></div>
       <select data-act="ollama-model">${state.ollamaModels.map(m => `<option value="${m.id}" ${m.id === model ? 'selected' : ''}>${esc(m.name)} · ${esc(m.size)}</option>`).join('')}</select></div>
@@ -287,19 +287,19 @@ function renderTutorials() {
     box.innerHTML = `
       <h2>Try it</h2>
       <p>Click in the box below, then follow the steps. Your words will appear here, exactly as they would in any other app.</p>
-      ${state.modelStatus.state !== 'ready' ? `<div class="notice">${esc(state.modelStatusLabel)} Murmur will be ready to try in a moment.</div>` : ''}
+      ${state.modelStatus.state !== 'ready' ? `<div class="notice">${esc(state.modelStatusLabel)} Saymuse will be ready to try in a moment.</div>` : ''}
       <textarea class="try-area" placeholder="Your dictation lands here…"></textarea>
       <div class="card" style="margin-top:12px">
-        <div class="check ${tutorial.held ? 'ok' : ''}"><span class="tick">✓</span><div><b>Hold ${k}, say “Hello from Murmur”, and let go.</b>
+        <div class="check ${tutorial.held ? 'ok' : ''}"><span class="tick">✓</span><div><b>Hold ${k}, say “Hello from Saymuse”, and let go.</b>
           <div class="small muted">Keep holding while you talk. The pill at the bottom of the screen shows it's listening.</div></div></div>
         <div class="check ${tutorial.handsFree ? 'ok' : ''}"><span class="tick">✓</span><div><b>Double-tap ${k} to talk hands-free. Tap it once more to finish.</b>
           <div class="small muted">Handy for longer thoughts: no need to keep the key down.</div></div></div>
         <div class="check"><span class="tick">i</span><div><b>Changed your mind? Press <kbd>Esc</kbd> while it's listening.</b>
           <div class="small muted">Pressing any other key while holding ${k} cancels too, so shortcuts like ${k}+<kbd>C</kbd> still work.</div></div></div>
         <div class="check"><span class="tick">i</span><div><b>Lists: say “First…, second…, third…”.</b>
-          <div class="small muted">Murmur types them as bullet points, ready for Slack, Notion or an email.</div></div></div>
+          <div class="small muted">Saymuse types them as bullet points, ready for Slack, Notion or an email.</div></div></div>
       </div>
-      <p class="small muted">Murmur lives in the ${state.platform === 'windows' ? 'system tray (bottom-right, maybe under the ^ arrow)' : 'system tray / top bar'}. Open this guide again from its menu: <b>How to use Murmur</b>.</p>`;
+      <p class="small muted">Saymuse lives in the ${state.platform === 'windows' ? 'system tray (bottom-right, maybe under the ^ arrow)' : 'system tray / top bar'}. Open this guide again from its menu: <b>How to use Saymuse</b>.</p>`;
   });
 }
 
@@ -315,7 +315,7 @@ function renderLimits() {
   const os = osKey();
   const items = {
     windows: [
-      'Works in any app that accepts <kbd>Ctrl</kbd>+<kbd>V</kbd>. Apps running as administrator can\'t receive it unless Murmur runs as administrator too.',
+      'Works in any app that accepts <kbd>Ctrl</kbd>+<kbd>V</kbd>. Apps running as administrator can\'t receive it unless Saymuse runs as administrator too.',
       'Microphone access is controlled in Settings › Privacy &amp; security › Microphone ("Let desktop apps access your microphone").',
       'Your clipboard is put back after each dictation (text and images; other formats such as copied files are not restored).',
     ],
@@ -325,7 +325,7 @@ function renderLimits() {
     ],
     'linux-wayland': [
       `Wayland: the dictation key needs read access to /dev/input (the <code>input</code> group). Now: <b>${state.keyBackend === 'evdev' ? 'working' : 'not available, so the key only works while an X11 app has focus'}</b>.`,
-      `Typing needs <code>wtype</code> (wlroots) or <code>ydotool</code>. Found: <b>${[state.pasteTools.wtype && 'wtype', state.pasteTools.ydotool && 'ydotool'].filter(Boolean).join(', ') || 'neither, so Murmur copies the text and you press Ctrl+V'}</b>.`,
+      `Typing needs <code>wtype</code> (wlroots) or <code>ydotool</code>. Found: <b>${[state.pasteTools.wtype && 'wtype', state.pasteTools.ydotool && 'ydotool'].filter(Boolean).join(', ') || 'neither, so Saymuse copies the text and you press Ctrl+V'}</b>.`,
       'Per-app style can only see X11 (XWayland) windows; native Wayland apps use the "Everything else" style.',
       'The tray icon needs an AppIndicator/StatusNotifier host (on stock GNOME install the "AppIndicator" extension).',
     ],

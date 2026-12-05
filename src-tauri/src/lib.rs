@@ -1,4 +1,4 @@
-//! Murmur for Windows and Linux: a tray app. Hold a key, speak, release, and the words are
+//! Saymuse for Windows and Linux: a tray app. Hold a key, speak, release, and the words are
 //! typed into whatever app has focus.
 
 mod audio;
@@ -7,6 +7,7 @@ mod controller;
 mod foreground;
 mod hotkey;
 mod indicator;
+mod migrate;
 mod paste;
 mod settings;
 mod transcribe;
@@ -41,7 +42,7 @@ fn get_state(core: State<'_, CoreState>, app: AppHandle) -> Value {
             "downloaded": transcribe::is_downloaded(&core.models_dir, m.id)})).collect::<Vec<_>>(),
         "hotkeys": settings::HotkeyChoice::ALL.iter().map(|h| json!({"id": h, "label": h.label()})).collect::<Vec<_>>(),
         "hotkeyLabel": settings.hotkey.label(),
-        "ollamaModels": murmur_core::cleanup::OLLAMA_MODELS.iter().map(|(id, name, size, note)|
+        "ollamaModels": saymuse_core::cleanup::OLLAMA_MODELS.iter().map(|(id, name, size, note)|
             json!({"id": id, "name": name, "size": size, "note": note})).collect::<Vec<_>>(),
         "platform": std::env::consts::OS,
         "wayland": hotkey::is_wayland(),
@@ -152,7 +153,8 @@ fn open_external(target: String) -> Result<(), String> {
     let url = match target.as_str() {
         "ollama" => "https://ollama.com/download",
         "anthropic-console" => "https://console.anthropic.com/settings/keys",
-        "project" => "https://github.com/SawarSingh/murmur",
+        "project" => "https://github.com/SawarSingh/saymuse",
+        "website" => "https://saymuse.vercel.app",
         "windows-mic-privacy" => "ms-settings:privacy-microphone",
         _ => return Err("Unknown link".into()),
     };
@@ -175,7 +177,7 @@ fn show_main(app: &AppHandle, section: &str) {
         None => {
             let url = WebviewUrl::App(format!("index.html#{section}").into());
             let Ok(w) = WebviewWindowBuilder::new(app, "main", url)
-                .title("Murmur")
+                .title("Saymuse")
                 .inner_size(820.0, 660.0)
                 .min_inner_size(640.0, 540.0)
                 .center()
@@ -185,7 +187,7 @@ fn show_main(app: &AppHandle, section: &str) {
             };
             let handle = w.clone();
             w.on_window_event(move |event| {
-                // Closing the window only hides it; Murmur keeps running in the tray.
+                // Closing the window only hides it; Saymuse keeps running in the tray.
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
                     let _ = handle.hide();
@@ -218,8 +220,8 @@ fn update_tray(core: &Core) {
     if let Some(item) = STATUS_ITEM.get() {
         let _ = item.set_text(&text);
     }
-    if let Some(tray) = core.app.tray_by_id("murmur") {
-        let _ = tray.set_tooltip(Some(format!("Murmur – {text}")));
+    if let Some(tray) = core.app.tray_by_id("saymuse") {
+        let _ = tray.set_tooltip(Some(format!("Saymuse – {text}")));
     }
     let _ = core.app.emit("app-state", json!({"phase": core.phase(), "lastError": *core.last_error.lock().unwrap()}));
 }
@@ -235,15 +237,15 @@ fn build_tray(app: &AppHandle, core: &CoreState) -> tauri::Result<()> {
             &MenuItem::with_id(app, "paste-last", "Paste last dictation", true, None::<&str>)?,
             &MenuItem::with_id(app, "history", "Recent dictations…", true, None::<&str>)?,
             &MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?,
-            &MenuItem::with_id(app, "tutorial", "How to use Murmur", true, None::<&str>)?,
+            &MenuItem::with_id(app, "tutorial", "How to use Saymuse", true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "quit", "Quit Murmur", true, None::<&str>)?,
+            &MenuItem::with_id(app, "quit", "Quit Saymuse", true, None::<&str>)?,
         ],
     )?;
     let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png"))?;
-    TrayIconBuilder::with_id("murmur")
+    TrayIconBuilder::with_id("saymuse")
         .icon(icon)
-        .tooltip("Murmur")
+        .tooltip("Saymuse")
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -295,6 +297,10 @@ pub fn run() {
         ])
         .setup(|app| {
             let handle = app.handle().clone();
+            // Murmur → Saymuse rename: move old folders before reading settings.
+            migrate::folders(&handle);
+            migrate::api_key();
+            migrate::launch_at_login(&handle);
             let config_dir = app.path().app_config_dir()?;
             let data_dir = app.path().app_data_dir()?;
             let core = Core::new(handle.clone(), config_dir, data_dir, Box::new(update_tray));
@@ -324,7 +330,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("error while building Murmur")
+        .expect("error while building Saymuse")
         .run(|_app, event| {
             // A tray app keeps running with no windows open.
             if let RunEvent::ExitRequested { api, code: None, .. } = event {

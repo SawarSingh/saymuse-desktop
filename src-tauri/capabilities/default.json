@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Murmur's own windows may call its commands and listen to its events.",
+  "description": "Saymuse's own windows may call its commands and listen to its events.",
   "windows": ["main", "indicator"],
   "permissions": ["core:default"]
 }

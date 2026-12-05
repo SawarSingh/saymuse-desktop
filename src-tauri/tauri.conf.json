@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Murmur",
+  "productName": "Saymuse",
   "version": "0.1.0",
-  "identifier": "app.murmur.desktop",
+  "identifier": "dev.saymuse.Saymuse",
   "build": {
     "frontendDist": "../ui"
   },
@@ -21,7 +21,7 @@
     "targets": "all",
     "category": "Productivity",
     "shortDescription": "Hold a key, speak, and your words are typed.",
-    "longDescription": "Murmur is push-to-talk dictation for any app. Hold a key, speak, release, and the text is pasted where you're typing. Speech recognition runs on your computer with whisper.cpp.",
+    "longDescription": "Saymuse is push-to-talk dictation for any app. Hold a key, speak, release, and the text is pasted where you're typing. Speech recognition runs on your computer with whisper.cpp.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

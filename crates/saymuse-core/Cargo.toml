@@ -1,8 +1,8 @@
 [package]
-name = "murmur-core"
+name = "saymuse-core"
 version = "0.1.0"
 edition = "2021"
-description = "Murmur's platform-independent text pipeline: filler removal, lists, tone, cleanup prompts and safety checks."
+description = "Saymuse's platform-independent text pipeline: filler removal, lists, tone, cleanup prompts and safety checks."
 
 [dependencies]
 fancy-regex = "0.21"

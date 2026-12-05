@@ -1,6 +1,6 @@
 //! Which app has focus when you start dictating (for per-app style and the AI-chat skip).
 
-use murmur_core::AppContext;
+use saymuse_core::AppContext;
 
 pub struct Foreground {
     pub context: AppContext,

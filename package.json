@@ -1,8 +1,8 @@
 {
-  "name": "murmur-desktop",
+  "name": "saymuse-desktop",
   "private": true,
   "version": "0.1.0",
-  "description": "Murmur push-to-talk dictation for Windows and Linux (Tauri).",
+  "description": "Saymuse push-to-talk dictation for Windows and Linux (Tauri).",
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",

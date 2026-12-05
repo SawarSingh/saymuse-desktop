@@ -372,11 +372,11 @@ mod tests {
             app_name: Some("Slack".into()),
             category: AppCategory::Messaging,
             tone: Some(Tone::Casual),
-            vocabulary: vec!["Murmur".into(), "Ollama".into()],
+            vocabulary: vec!["Saymuse".into(), "Ollama".into()],
         };
         let msg = user_message("hi there", &ctx);
         assert!(msg.starts_with("<context>\nApp: Slack (messages & chat)\nStyle: Casual."));
-        assert!(msg.contains("<vocabulary>\nMurmur, Ollama\n</vocabulary>"));
+        assert!(msg.contains("<vocabulary>\nSaymuse, Ollama\n</vocabulary>"));
         assert!(msg.ends_with("<transcript>\nhi there\n</transcript>"));
     }
 

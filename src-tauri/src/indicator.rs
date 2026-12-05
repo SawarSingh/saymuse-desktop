@@ -36,7 +36,7 @@ impl Indicator {
 
     pub fn create_window(&self) -> tauri::Result<()> {
         let window = WebviewWindowBuilder::new(&self.app, LABEL, WebviewUrl::App("indicator.html".into()))
-            .title("Murmur")
+            .title("Saymuse")
             .inner_size(WIDTH, HEIGHT)
             .decorations(false)
             .transparent(true)

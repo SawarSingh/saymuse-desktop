@@ -1,4 +1,4 @@
-# Builds Murmur for Windows and Linux and uploads the installers as workflow artifacts.
+# Builds Saymuse for Windows and Linux and uploads the installers as workflow artifacts.
 # Runs on demand (Actions › Build › Run workflow) and on version tags. Nothing is published.
 name: Build
 
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test -p murmur-core
+      - run: cargo test -p saymuse-core
 
   build:
     name: Build (${{ matrix.name }})
@@ -61,6 +61,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Murmur-${{ runner.os }}
+          name: Saymuse-${{ runner.os }}
           path: ${{ matrix.artifacts }}
           if-no-files-found: error

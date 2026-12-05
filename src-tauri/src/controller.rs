@@ -12,9 +12,9 @@ use crate::indicator::Indicator;
 use crate::paste;
 use crate::settings::{self, DictationRecord, Settings};
 use crate::transcribe::{self, Engine};
-use murmur_core::cleanup::{CleanupContext, CleanupError};
-use murmur_core::pipeline::{self, Plan};
-use murmur_core::CleanupProvider;
+use saymuse_core::cleanup::{CleanupContext, CleanupError};
+use saymuse_core::pipeline::{self, Plan};
+use saymuse_core::CleanupProvider;
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -200,7 +200,7 @@ impl Core {
     /// Records a short clip and returns its peak level (onboarding's microphone check).
     pub fn test_microphone(&self, seconds: f32) -> Result<f32, String> {
         if self.phase() != Phase::Idle {
-            return Err("Murmur is busy dictating.".into());
+            return Err("Saymuse is busy dictating.".into());
         }
         self.recorder.start()?;
         std::thread::sleep(Duration::from_secs_f32(seconds));
@@ -215,7 +215,7 @@ impl Core {
 /// Runs the gesture state machine on its own thread.
 pub fn spawn(core: Arc<Core>, rx: Receiver<Msg>) {
     std::thread::Builder::new()
-        .name("murmur-controller".into())
+        .name("saymuse-controller".into())
         .spawn(move || Controller::new(core).run(rx))
         .expect("spawn controller");
 }

@@ -47,7 +47,7 @@ fn from_rdev(key: rdev::Key) -> KeyId {
 
 fn spawn_rdev(tx: Sender<KeyEvent>) {
     std::thread::Builder::new()
-        .name("murmur-keys".into())
+        .name("saymuse-keys".into())
         .spawn(move || {
             let result = rdev::listen(move |event| {
                 let ev = match event.event_type {

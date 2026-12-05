@@ -31,7 +31,7 @@ impl Recorder {
     pub fn new(on_level: LevelFn) -> Recorder {
         let (tx, rx) = channel::<Cmd>();
         std::thread::Builder::new()
-            .name("murmur-audio".into())
+            .name("saymuse-audio".into())
             .spawn(move || {
                 let mut active: Option<Active> = None;
                 for cmd in rx {

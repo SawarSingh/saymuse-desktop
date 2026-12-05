@@ -1,7 +1,7 @@
 //! Preferences and dictation history, stored as JSON in the app's config/data folders.
 
-use murmur_core::pipeline::Personal;
-use murmur_core::{AppCategory, CleanupProvider, Tone};
+use saymuse_core::pipeline::Personal;
+use saymuse_core::{AppCategory, CleanupProvider, Tone};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -77,7 +77,7 @@ impl Default for Settings {
             double_tap_hands_free: true,
             model: "base.en".into(),
             cleanup_provider: CleanupProvider::Local,
-            ollama_model: murmur_core::cleanup::OLLAMA_DEFAULT_MODEL.into(),
+            ollama_model: saymuse_core::cleanup::OLLAMA_DEFAULT_MODEL.into(),
             remove_fillers: true,
             format_lists: true,
             skip_cleanup_in_ai_chat: true,

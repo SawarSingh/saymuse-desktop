@@ -1,12 +1,12 @@
 //! Network side of the optional AI cleanup: Ollama on this computer, or the Claude API with a
 //! key kept in the OS credential store (Windows Credential Manager / Secret Service on Linux).
 
-use murmur_core::cleanup::{self, CleanupContext, CleanupError};
+use saymuse_core::cleanup::{self, CleanupContext, CleanupError};
 use serde_json::Value;
 use std::io::BufRead;
 use std::time::Duration;
 
-const KEYRING_SERVICE: &str = "Murmur";
+const KEYRING_SERVICE: &str = "Saymuse";
 const KEYRING_USER: &str = "anthropic-api-key";
 
 fn entry() -> Result<keyring::Entry, String> {
@@ -66,7 +66,7 @@ fn ollama_post(path: &str, body: &Value, timeout: Duration) -> Result<Value, Cle
 
 /// Cleans a transcript with a local model, piece by piece, rejecting unfaithful output.
 pub fn ollama(transcript: &str, model: &str, ctx: &CleanupContext) -> Result<String, CleanupError> {
-    murmur_core::pipeline::clean_in_pieces(transcript, |piece| {
+    saymuse_core::pipeline::clean_in_pieces(transcript, |piece| {
         let json = ollama_post("api/chat", &cleanup::ollama_request_body(piece, model, ctx), Duration::from_secs(30))?;
         let content = json["message"]["content"]
             .as_str()
@@ -112,4 +112,14 @@ pub fn ollama_pull(model: &str, progress: impl Fn(f64, &str)) -> Result<(), Stri
         }
     }
     Ok(())
+}
+
+/// Copies a key saved under an earlier service name to the current one, then removes the old one.
+pub fn migrate_api_key(old_service: &str) -> Result<(), String> {
+    let old = keyring::Entry::new(old_service, KEYRING_USER).map_err(|e| e.to_string())?;
+    let Ok(key) = old.get_password() else { return Ok(()) };
+    if api_key().is_none() {
+        set_api_key(Some(&key))?;
+    }
+    old.delete_credential().map_err(|e| e.to_string())
 }

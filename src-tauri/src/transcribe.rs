@@ -135,7 +135,7 @@ impl Engine {
         Ok(Engine)
     }
     pub fn transcribe(&self, _samples: &[f32], _vocabulary: &[String]) -> Result<String, String> {
-        Err("This build of Murmur was made without speech recognition (the `whisper` feature).".into())
+        Err("This build of Saymuse was made without speech recognition (the `whisper` feature).".into())
     }
 }
 
@@ -177,8 +177,8 @@ pub fn read_wav(path: &Path) -> Result<Vec<f32>, String> {
 }
 
 /// Developer check without the GUI, for machines where the hotkey can't be pressed:
-/// `murmur --transcribe clip.wav --model ggml-base.en.bin` prints what Whisper heard and what
-/// Murmur would type (without AI polish).
+/// `saymuse --transcribe clip.wav --model ggml-base.en.bin` prints what Whisper heard and what
+/// Saymuse would type (without AI polish).
 pub fn cli(args: &[String]) -> Option<i32> {
     let i = args.iter().position(|a| a == "--transcribe")?;
     let wav = args.get(i + 1)?;
@@ -193,13 +193,13 @@ pub fn cli(args: &[String]) -> Option<i32> {
         let started = std::time::Instant::now();
         let engine = Engine::load(&model)?;
         let heard = engine.transcribe(&samples, &[])?;
-        let personal = murmur_core::pipeline::Personal::default();
-        let typed = match murmur_core::pipeline::prepare(&heard, &personal, true) {
+        let personal = saymuse_core::pipeline::Personal::default();
+        let typed = match saymuse_core::pipeline::prepare(&heard, &personal, true) {
             None => "(nothing – silence or a Whisper hallucination)".to_string(),
-            Some(raw) => match murmur_core::pipeline::plan(&raw, &personal, true) {
-                murmur_core::pipeline::Plan::List(list) => list.formatted(),
-                murmur_core::pipeline::Plan::Snippet(s) => s,
-                murmur_core::pipeline::Plan::Text(t) => t,
+            Some(raw) => match saymuse_core::pipeline::plan(&raw, &personal, true) {
+                saymuse_core::pipeline::Plan::List(list) => list.formatted(),
+                saymuse_core::pipeline::Plan::Snippet(s) => s,
+                saymuse_core::pipeline::Plan::Text(t) => t,
             },
         };
         println!("audio:  {:.1} s", samples.len() as f64 / crate::audio::SAMPLE_RATE as f64);
@@ -207,10 +207,10 @@ pub fn cli(args: &[String]) -> Option<i32> {
         println!("typed:  {typed}");
         println!("time:   {:.2} s (load + transcribe)", started.elapsed().as_secs_f64());
         if args.iter().any(|a| a == "--polish") {
-            let raw = murmur_core::pipeline::prepare(&heard, &personal, true).unwrap_or_default();
+            let raw = saymuse_core::pipeline::prepare(&heard, &personal, true).unwrap_or_default();
             let t = std::time::Instant::now();
-            let ctx = murmur_core::CleanupContext::default();
-            match crate::cleanup_http::ollama(&raw, murmur_core::cleanup::OLLAMA_DEFAULT_MODEL, &ctx) {
+            let ctx = saymuse_core::CleanupContext::default();
+            match crate::cleanup_http::ollama(&raw, saymuse_core::cleanup::OLLAMA_DEFAULT_MODEL, &ctx) {
                 Ok(p) => println!("polish: {p}  ({:.1} s, Ollama)", t.elapsed().as_secs_f64()),
                 Err(e) => println!("polish: skipped – {e}"),
             }

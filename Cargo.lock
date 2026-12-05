@@ -2853,40 +2853,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "murmur"
-version = "0.1.0"
-dependencies = [
- "arboard",
- "cpal",
- "enigo",
- "env_logger",
- "evdev",
- "keyring",
- "log",
- "murmur-core",
- "rdev",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-single-instance",
- "whisper-rs",
- "windows 0.61.3",
- "x11rb",
-]
-
-[[package]]
-name = "murmur-core"
-version = "0.1.0"
-dependencies = [
- "fancy-regex",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "ndk"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4085,6 +4051,41 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
 dependencies = [
  "winapi-util",
+]
+
+[[package]]
+name = "saymuse"
+version = "0.1.0"
+dependencies = [
+ "arboard",
+ "auto-launch",
+ "cpal",
+ "enigo",
+ "env_logger",
+ "evdev",
+ "keyring",
+ "log",
+ "rdev",
+ "reqwest 0.12.28",
+ "saymuse-core",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-single-instance",
+ "whisper-rs",
+ "windows 0.61.3",
+ "x11rb",
+]
+
+[[package]]
+name = "saymuse-core"
+version = "0.1.0"
+dependencies = [
+ "fancy-regex",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -1,12 +1,12 @@
 [package]
-name = "murmur"
+name = "saymuse"
 version = "0.1.0"
 edition = "2021"
-description = "Murmur: hold a key, speak, and your words are typed. Windows and Linux."
-default-run = "murmur"
+description = "Saymuse: hold a key, speak, and your words are typed. Windows and Linux."
+default-run = "saymuse"
 
 [lib]
-name = "murmur_lib"
+name = "saymuse_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -20,9 +20,10 @@ whisper = ["dep:whisper-rs"]
 vulkan = ["whisper", "whisper-rs/vulkan"]
 
 [dependencies]
-murmur-core = { path = "../crates/murmur-core" }
+saymuse-core = { path = "../crates/saymuse-core" }
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-autostart = "2"
+auto-launch = "0.6"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

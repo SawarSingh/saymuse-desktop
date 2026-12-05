@@ -27,11 +27,11 @@ and expect platform fixes.
 
 | Verified on macOS (dev machine) | Not verified |
 | --- | --- |
-| `saymuse-core` text pipeline: 48 unit tests pass (`cargo test -p saymuse-core`) | Anything on Windows or Linux: hotkey hook, pasting, tray, pill transparency, microphone, installers |
+| `saymuse-core` text pipeline: 51 unit tests pass (`cargo test -p saymuse-core`); 54 pass with the app tests (`cargo test --workspace`) | Anything on Windows or Linux: hotkey hook, pasting, tray, pill transparency, microphone, installers |
 | Whole app compiles and bundles (`npx tauri build`) | Cross-compiling for Windows/Linux from the Mac (not practical: needs the MSVC toolchain / Linux system libraries) |
 | whisper.cpp transcription of real speech files, filler removal and list formatting (via `saymuse --transcribe`) | The GitHub Actions workflow (written, not run) |
 | Local polish through Ollama `qwen2.5:3b` ("lunch at 1, no wait, at 2" → "lunch at 2") | Claude API polish against the live API (request shape and response handling are unit-tested) |
-| Gemini API polish: request shape, URL handling and response parsing are unit-tested | Gemini API polish against the live API (no live call) |
+| Gemini API polish: request shape, URL handling and response parsing are unit-tested | Gemini API polish against the live API (no key was provided) |
 | Settings window and onboarding load and talk to the Rust side; layout checked in a browser preview | Pill focus behaviour (it must not take focus from the app you're typing in) on Windows/X11/Wayland |
 
 ## Download

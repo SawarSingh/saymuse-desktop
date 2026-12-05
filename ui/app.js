@@ -179,7 +179,8 @@ function claudePanel() {
 }
 
 function geminiPanel() {
-  return `<div class="card">
+  return `<div class="notice"><b>On Google's free tier, Google may use the text you send to improve its products, and human reviewers may read it.</b> Don't use the free tier for anything private. With billing turned on in AI Studio, Google doesn't use it to improve its products.</div>
+  <div class="card">
     <div class="row"><div class="label">API key ${state.hasGeminiKey ? '<span class="badge ok">saved</span>' : '<span class="badge warn">none</span>'}
       <small>Kept in ${state.platform === 'windows' ? 'Windows Credential Manager' : 'your keyring (Secret Service)'}, never in a file. Get one at <span class="link" data-open="google-ai-studio">aistudio.google.com</span>.</small></div></div>
     <div class="row"><input type="password" placeholder="AIza…" style="flex:1" data-act="gemini-key" autocomplete="off">
@@ -187,8 +188,7 @@ function geminiPanel() {
       ${state.hasGeminiKey ? '<button data-act="gemini-remove">Remove</button>' : ''}</div>
     <div class="row"><div class="label">Model<small>The default is free and fast. You can enter another Gemini model ID.</small></div>
       <input type="text" style="flex:1" data-act="gemini-model" value="${esc(state.settings.geminiModel)}" autocomplete="off" spellcheck="false"></div>
-  </div>
-  <div class="notice"><b>On Google's free tier, Google may use the text you send to improve its products, and human reviewers may read it.</b> Don't use the free tier for anything private. With billing turned on in AI Studio, Google doesn't use it to improve its products.</div>`;
+  </div>`;
 }
 
 function bindCleanupPanels() {

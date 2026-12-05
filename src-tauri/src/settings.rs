@@ -59,6 +59,7 @@ pub struct Settings {
     pub model: String,
     pub cleanup_provider: CleanupProvider,
     pub ollama_model: String,
+    pub gemini_model: String,
     pub remove_fillers: bool,
     pub format_lists: bool,
     pub skip_cleanup_in_ai_chat: bool,
@@ -78,6 +79,7 @@ impl Default for Settings {
             model: "base.en".into(),
             cleanup_provider: CleanupProvider::Local,
             ollama_model: saymuse_core::cleanup::OLLAMA_DEFAULT_MODEL.into(),
+            gemini_model: saymuse_core::cleanup::GEMINI_DEFAULT_MODEL.into(),
             remove_fillers: true,
             format_lists: true,
             skip_cleanup_in_ai_chat: true,
@@ -132,5 +134,18 @@ pub fn write_json<T: Serialize>(path: &Path, value: &T) {
         if std::fs::write(&tmp, json).is_ok() {
             let _ = std::fs::rename(&tmp, path);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_settings_without_gemini_model_still_load() {
+        let settings: Settings = serde_json::from_str(r#"{"cleanupProvider":"claude","ollamaModel":"llama3.2:3b"}"#).unwrap();
+        assert_eq!(settings.cleanup_provider, CleanupProvider::Claude);
+        assert_eq!(settings.ollama_model, "llama3.2:3b");
+        assert_eq!(settings.gemini_model, saymuse_core::cleanup::GEMINI_DEFAULT_MODEL);
     }
 }

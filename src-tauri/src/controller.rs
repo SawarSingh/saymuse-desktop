@@ -485,16 +485,21 @@ fn process(core: &Arc<Core>, samples: &[f32], duration: f64, fg: &Foreground, ha
 /// Runs the optional AI cleanup with the chosen provider. None keeps the transcript (cleanup
 /// off, Ollama not running, or a failure; the reason is shown in Settings).
 fn polish(core: &Arc<Core>, settings: &Settings, text: &str, ctx: &CleanupContext) -> Option<String> {
-    let key = match settings.cleanup_provider {
+    let provider = settings.cleanup_provider;
+    let key = match provider {
         CleanupProvider::Off => return None,
         CleanupProvider::Claude => Some(cleanup_http::api_key()?),
+        CleanupProvider::Gemini => Some(cleanup_http::gemini_api_key()?),
         CleanupProvider::Local => None,
     };
     core.set_phase(Phase::Polishing);
     core.indicator.show("polishing", None, false, "");
-    let result = match &key {
-        Some(key) => cleanup_http::claude(text, key, ctx),
-        None => cleanup_http::ollama(text, &settings.ollama_model, ctx),
+    let result = match provider {
+        CleanupProvider::Claude => cleanup_http::claude(text, key.as_deref().unwrap_or_default(), ctx),
+        CleanupProvider::Gemini => {
+            cleanup_http::gemini(text, key.as_deref().unwrap_or_default(), &settings.gemini_model, ctx)
+        }
+        CleanupProvider::Local | CleanupProvider::Off => cleanup_http::ollama(text, &settings.ollama_model, ctx),
     };
     match result {
         Ok(t) => Some(t),

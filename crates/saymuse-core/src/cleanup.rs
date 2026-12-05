@@ -18,6 +18,7 @@ pub enum CleanupProvider {
     #[default]
     Local,
     Claude,
+    Gemini,
 }
 
 pub const CLAUDE_MODEL: &str = "claude-opus-5-5";
@@ -28,6 +29,10 @@ pub const ANTHROPIC_BETA: &str = "server-side-fallback-2026-07-01";
 
 pub const OLLAMA_URL: &str = "http://127.0.0.1:11434";
 pub const OLLAMA_DEFAULT_MODEL: &str = "qwen2.5:3b";
+
+pub const GEMINI_ENDPOINT_BASE: &str = "https://generativelanguage.googleapis.com/v1beta/models";
+/// Stable, free-tier Flash-Lite model. Overridable in Settings.
+pub const GEMINI_DEFAULT_MODEL: &str = "gemini-3.5-flash-lite";
 
 /// (tag, name, size, note)
 pub const OLLAMA_MODELS: &[(&str, &str, &str, &str)] = &[
@@ -139,6 +144,63 @@ pub fn parse_claude_response(status: u16, body: &Value) -> Result<String, Cleanu
     let text = text.trim().to_string();
     if text.is_empty() {
         return Err(CleanupError::Message("Claude returned an empty result.".into()));
+    }
+    Ok(text)
+}
+
+/// Body for Gemini's `POST /v1beta/models/{model}:generateContent`.
+pub fn gemini_request_body(transcript: &str, ctx: &CleanupContext) -> Value {
+    json!({
+        "systemInstruction": { "parts": [{ "text": CLAUDE_SYSTEM_PROMPT }] },
+        "contents": [{ "role": "user", "parts": [{ "text": user_message(transcript, ctx) }] }],
+        "generationConfig": {
+            "temperature": 0,
+            "maxOutputTokens": 8192,
+            "thinkingConfig": { "thinkingLevel": "MINIMAL" },
+        },
+    })
+}
+
+/// Builds the endpoint for a model id. Only safe characters are allowed, so a bad setting can't
+/// change the URL path; anything else falls back to the default model.
+pub fn gemini_url(model: &str) -> String {
+    let model = model.trim();
+    let safe = !model.is_empty()
+        && model.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+    let model = if safe { model } else { GEMINI_DEFAULT_MODEL };
+    format!("{GEMINI_ENDPOINT_BASE}/{model}:generateContent")
+}
+
+/// Reads the cleaned text out of a `generateContent` response.
+pub fn parse_gemini_response(status: u16, body: &Value) -> Result<String, CleanupError> {
+    if status != 200 {
+        let message = body["error"]["message"].as_str().map(String::from).unwrap_or(format!("HTTP {status}"));
+        let error_status = body["error"]["status"].as_str().unwrap_or("");
+        let key_problem = (status == 400 || status == 403)
+            && (message.to_lowercase().contains("api key") || error_status == "PERMISSION_DENIED");
+        return Err(if key_problem {
+            CleanupError::Message("That Gemini API key was rejected.".into())
+        } else if status == 429 {
+            CleanupError::Message("Gemini's free limit was reached, so the transcript was typed as spoken.".into())
+        } else {
+            CleanupError::Message(format!("Gemini API error: {message}"))
+        });
+    }
+    let blocked = body["promptFeedback"]["blockReason"].as_str().is_some_and(|r| !r.is_empty());
+    let candidate = body["candidates"].as_array().and_then(|c| c.first());
+    let finish = candidate.and_then(|c| c["finishReason"].as_str()).unwrap_or("");
+    let bad_finish = ["SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "OTHER"].contains(&finish);
+    let text: String = candidate
+        .and_then(|c| c["content"]["parts"].as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|p| p["text"].as_str())
+        .collect();
+    let text = text.trim().to_string();
+    if blocked || bad_finish || text.is_empty() {
+        return Err(CleanupError::Message(
+            "Gemini returned no cleanup, so the transcript was typed as spoken.".into(),
+        ));
     }
     Ok(text)
 }
@@ -400,8 +462,57 @@ mod tests {
     }
 
     #[test]
-    fn ollama_body_has_examples_then_transcript() {
-        let body = ollama_request_body("so um yeah", OLLAMA_DEFAULT_MODEL, &CleanupContext::default());
+    fn gemini_body_and_url() {
+        let ctx = CleanupContext { vocabulary: vec!["Saymuse".into()], ..Default::default() };
+        let body = gemini_request_body("hello", &ctx);
+        assert_eq!(body["systemInstruction"]["parts"][0]["text"], CLAUDE_SYSTEM_PROMPT);
+        let user = body["contents"][0]["parts"][0]["text"].as_str().unwrap();
+        assert!(user.contains("<transcript>\nhello\n</transcript>"));
+        assert_eq!(body["generationConfig"]["temperature"], 0);
+        assert_eq!(body["generationConfig"]["thinkingConfig"]["thinkingLevel"], "MINIMAL");
+        let serialized = body.to_string();
+        assert!(!serialized.contains("AIza"));
+        assert!(!serialized.contains("x-goog-api-key"));
+
+        assert_eq!(
+            gemini_url(GEMINI_DEFAULT_MODEL),
+            format!("{GEMINI_ENDPOINT_BASE}/{GEMINI_DEFAULT_MODEL}:generateContent")
+        );
+        assert_eq!(gemini_url("../x?key=1"), format!("{GEMINI_ENDPOINT_BASE}/{GEMINI_DEFAULT_MODEL}:generateContent"));
+        assert_eq!(gemini_url(""), format!("{GEMINI_ENDPOINT_BASE}/{GEMINI_DEFAULT_MODEL}:generateContent"));
+    }
+
+    #[test]
+    fn gemini_response_parsing() {
+        let ok = json!({"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": " Hello"}, {"text": " there. "}]}}]});
+        assert_eq!(parse_gemini_response(200, &ok).unwrap(), "Hello there.");
+        let blocked = json!({"promptFeedback": {"blockReason": "SAFETY"}, "candidates": []});
+        assert!(parse_gemini_response(200, &blocked).is_err());
+        let safety = json!({"candidates": [{"finishReason": "SAFETY", "content": {"parts": []}}]});
+        assert_eq!(
+            parse_gemini_response(200, &safety).unwrap_err().to_string(),
+            "Gemini returned no cleanup, so the transcript was typed as spoken."
+        );
+        let empty = json!({"candidates": []});
+        assert!(parse_gemini_response(200, &empty).is_err());
+        let bad_key = json!({"error": {"code": 400, "message": "API key not valid. Please pass a valid API key.", "status": "INVALID_ARGUMENT"}});
+        assert_eq!(parse_gemini_response(400, &bad_key).unwrap_err().to_string(), "That Gemini API key was rejected.");
+        let rate_limited = json!({"error": {"code": 429, "message": "Resource has been exhausted.", "status": "RESOURCE_EXHAUSTED"}});
+        assert_eq!(
+            parse_gemini_response(429, &rate_limited).unwrap_err().to_string(),
+            "Gemini's free limit was reached, so the transcript was typed as spoken."
+        );
+    }
+
+    #[test]
+    fn provider_values_stay_stable() {
+        for (raw, want) in [("\"off\"", CleanupProvider::Off), ("\"local\"", CleanupProvider::Local), ("\"claude\"", CleanupProvider::Claude), ("\"gemini\"", CleanupProvider::Gemini)] {
+            assert_eq!(serde_json::from_str::<CleanupProvider>(raw).unwrap(), want);
+        }
+    }
+
+    #[test]
+    fn ollama_body_has_examples_then_transcript() {        let body = ollama_request_body("so um yeah", OLLAMA_DEFAULT_MODEL, &CleanupContext::default());
         let messages = body["messages"].as_array().unwrap();
         assert_eq!(messages.len(), 1 + 4 * 2 + 1);
         assert_eq!(messages[0]["role"], "system");

@@ -125,6 +125,7 @@ const PROVIDERS = [
   { id: 'off', title: 'Off', note: 'Only the instant filler removal. Fastest.' },
   { id: 'local', title: 'On this computer (Ollama)', note: 'Free, private and offline. Needs Ollama and a ~2 GB model.' },
   { id: 'claude', title: 'Claude API', note: 'Best quality. Sends the transcript text (never audio) to Anthropic. Billed per use to your API account.' },
+  { id: 'gemini', title: 'Gemini API', note: 'Free tier available. Sends the transcript text (never audio) to Google.' },
 ];
 
 function renderCleanup() {
@@ -144,6 +145,7 @@ function renderCleanup() {
   $$('[data-cleanup-panels]').forEach(box => {
     if (p === 'local') box.innerHTML = ollamaPanel();
     else if (p === 'claude') box.innerHTML = claudePanel();
+    else if (p === 'gemini') box.innerHTML = geminiPanel();
     else box.innerHTML = '';
   });
   bindCleanupPanels();
@@ -176,6 +178,19 @@ function claudePanel() {
   </div>`;
 }
 
+function geminiPanel() {
+  return `<div class="card">
+    <div class="row"><div class="label">API key ${state.hasGeminiKey ? '<span class="badge ok">saved</span>' : '<span class="badge warn">none</span>'}
+      <small>Kept in ${state.platform === 'windows' ? 'Windows Credential Manager' : 'your keyring (Secret Service)'}, never in a file. Get one at <span class="link" data-open="google-ai-studio">aistudio.google.com</span>.</small></div></div>
+    <div class="row"><input type="password" placeholder="AIza…" style="flex:1" data-act="gemini-key" autocomplete="off">
+      <button class="primary" data-act="gemini-save">Save</button>
+      ${state.hasGeminiKey ? '<button data-act="gemini-remove">Remove</button>' : ''}</div>
+    <div class="row"><div class="label">Model<small>The default is free and fast. You can enter another Gemini model ID.</small></div>
+      <input type="text" style="flex:1" data-act="gemini-model" value="${esc(state.settings.geminiModel)}" autocomplete="off" spellcheck="false"></div>
+  </div>
+  <div class="notice"><b>On Google's free tier, Google may use the text you send to improve its products, and human reviewers may read it.</b> Don't use the free tier for anything private. With billing turned on in AI Studio, Google doesn't use it to improve its products.</div>`;
+}
+
 function bindCleanupPanels() {
   $$('[data-act="ollama-refresh"]').forEach(b => b.onclick = checkOllama);
   $$('[data-act="ollama-model"]').forEach(s => s.onchange = async () => { state.settings.ollamaModel = s.value; await save(); renderCleanup(); });
@@ -194,6 +209,17 @@ function bindCleanupPanels() {
     state.hasApiKey = await invoke('set_api_key', { key: null });
     renderCleanup();
   });
+  $$('[data-act="gemini-save"]').forEach(b => b.onclick = async () => {
+    const input = b.parentElement.querySelector('[data-act="gemini-key"]');
+    try { state.hasGeminiKey = await invoke('set_gemini_api_key', { key: input.value }); input.value = ''; }
+    catch (err) { alert(err); }
+    renderCleanup();
+  });
+  $$('[data-act="gemini-remove"]').forEach(b => b.onclick = async () => {
+    state.hasGeminiKey = await invoke('set_gemini_api_key', { key: null });
+    renderCleanup();
+  });
+  $$('[data-act="gemini-model"]').forEach(s => s.onchange = async () => { state.settings.geminiModel = s.value; await save(); renderCleanup(); });
 }
 
 async function checkOllama() {
@@ -433,6 +459,7 @@ async function demoInvoke(cmd, args) {
   if (cmd === 'get_state') {
     window.__demo ??= {
       settings: { hotkey: 'rightCtrl', doubleTapHandsFree: true, model: 'base.en', cleanupProvider: 'local', ollamaModel: 'qwen2.5:3b',
+        geminiModel: 'gemini-3.5-flash-lite',
         removeFillers: true, formatLists: true, skipCleanupInAiChat: true, trailingSpace: true, keepHistory: true,
         tones: { messaging: 'casual', email: 'formal', documents: 'formal', code: 'formal', other: 'formal' },
         personal: { vocabulary: [{ word: 'Kathryn', misheard: ['Catherine'] }], snippets: [{ trigger: 'my calendar link', expansion: 'https://cal.example/me' }] },
@@ -444,12 +471,13 @@ async function demoInvoke(cmd, args) {
       hotkeyLabel: 'Right Ctrl',
       ollamaModels: [{ id: 'qwen2.5:3b', name: 'Qwen 2.5 3B', size: '1.9 GB', note: 'Fast, follows instructions well' }, { id: 'llama3.2:3b', name: 'Llama 3.2 3B', size: '2.0 GB', note: 'Fast' }],
       platform: params.get('os') || 'windows', wayland: params.has('wayland'), keyBackend: params.has('wayland') ? 'x11' : 'hook', evdevAvailable: false,
-      pasteTools: { wtype: false, ydotool: params.has('wayland') }, hasApiKey: false, launchAtLogin: true, version: '0.1.0',
+      pasteTools: { wtype: false, ydotool: params.has('wayland') }, hasApiKey: false, hasGeminiKey: false, launchAtLogin: true, version: '0.1.0',
       history: [{ date: Date.now() / 1000 - 120, rawText: 'so the plan is first fix the login bug second add dark mode', finalText: 'So the plan is:\n- Fix the login bug\n- Add dark mode', appName: 'slack', cleaned: true, duration: 6.2 }],
     };
     return structuredClone(window.__demo);
   }
   if (cmd === 'save_settings') { window.__demo.settings = args.settings; return; }
+  if (cmd === 'set_gemini_api_key') { window.__demo.hasGeminiKey = !!args.key; return window.__demo.hasGeminiKey; }
   if (cmd === 'ollama_status') return { running: true, models: [] };
   if (cmd === 'test_microphone') { await new Promise(r => setTimeout(r, 1500)); return 0.12; }
   return null;

@@ -3,7 +3,6 @@ name = "murmur-core"
 version = "0.1.0"
 edition = "2021"
 description = "Murmur's platform-independent text pipeline: filler removal, lists, tone, cleanup prompts and safety checks."
-license = "MIT"
 
 [dependencies]
 fancy-regex = "0.21"

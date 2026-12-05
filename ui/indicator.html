@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Murmur</title>
+<style>
+  :root { --ink: #16141F; --lilac: #8B7CF6; --coral: #F59E8B; --grad: linear-gradient(90deg, var(--lilac), var(--coral)); }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; cursor: default;
+    font: 500 12.5px/1 system-ui, "Segoe UI Variable Text", "Segoe UI", Ubuntu, Cantarell, sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; }
+  .pill { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px; box-sizing: border-box;
+    border-radius: 999px; border: 1px solid transparent; color: rgba(255,255,255,.9);
+    background: linear-gradient(rgba(22,20,31,.94), rgba(22,20,31,.94)) padding-box,
+                linear-gradient(90deg, rgba(139,124,246,.55), rgba(245,158,139,.55)) border-box;
+    box-shadow: 0 4px 12px rgba(0,0,0,.35);
+    opacity: 0; transform: translateY(4px) scale(.98); transition: opacity .12s ease-out, transform .12s ease-out; }
+  .pill.on { opacity: 1; transform: none; }
+  .pill.off { transition-duration: .15s; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(.65); opacity: .6 } 50% { transform: scale(1); opacity: 1 } }
+  .wave { display: flex; align-items: center; gap: 3px; height: 24px; }
+  .wave i { display: block; width: 3px; height: 4px; border-radius: 2px; background: var(--grad);
+    background-size: 93px 100%; transition: height .08s ease-out; }
+  .hint { color: rgba(255,255,255,.65); font-size: 11px; white-space: nowrap; }
+  .thinking { display: flex; gap: 4px; }
+  .thinking i { width: 6px; height: 6px; border-radius: 50%; background: var(--grad); animation: think 1.25s ease-in-out infinite; }
+  .thinking i:nth-child(2) { animation-delay: .16s } .thinking i:nth-child(3) { animation-delay: .32s }
+  @keyframes think { 0%,100% { opacity: .35 } 40% { opacity: 1 } }
+  .wand { width: 14px; height: 14px; }
+  .label { white-space: nowrap; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="pill" id="pill">
+    <div class="row" id="listening" hidden>
+      <span class="dot"></span>
+      <span class="wave" id="wave"></span>
+      <span class="hint" id="hint" hidden></span>
+    </div>
+    <div class="thinking" id="thinking" hidden><i></i><i></i><i></i></div>
+    <svg class="wand" id="wand" hidden viewBox="0 0 24 24" fill="none" stroke="url(#g)" stroke-width="2" stroke-linecap="round">
+      <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8B7CF6"/><stop offset="1" stop-color="#F59E8B"/></linearGradient></defs>
+      <path d="M4 20 15 9M14 4v3M12.5 5.5h3M19 9v3M17.5 10.5h3M19 2v2M18 3h2"/>
+    </svg>
+    <span class="label" id="label" hidden></span>
+  </div>
+<script src="indicator.js"></script>
+</body>
+</html>

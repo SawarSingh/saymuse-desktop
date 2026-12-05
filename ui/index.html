@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Murmur</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ───────────── First run ───────────── -->
+<div class="onboarding" id="onboarding" hidden>
+  <header>
+    <img class="mark" src="icon.png" alt="">
+    <strong>Welcome to Murmur</strong>
+    <div class="steps" id="ob-steps"></div>
+  </header>
+  <div class="body">
+
+    <div class="ob-step" data-step="welcome">
+      <div class="hero">
+        <img class="mark big" src="icon.png" alt="">
+        <h1>Talk instead of <span class="gradient-text">type</span>.</h1>
+        <p>Hold <kbd class="hk"></kbd>, say what you want to write, and let go. Murmur types it into whatever app you're in: email, chat, documents, the browser.</p>
+        <p class="muted small">Speech recognition runs on this computer. Nothing you say is sent anywhere unless you turn on Claude cleanup.</p>
+        <div class="steps-demo">
+          <div><b>1</b>Hold <kbd class="hk"></kbd></div>
+          <div><b>2</b>Speak naturally</div>
+          <div><b>3</b>Let go – it's typed</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ob-step" data-step="mic">
+      <h2>Microphone</h2>
+      <p>Murmur records only while you hold the key. Let's check it can hear you: click the button and say a few words.</p>
+      <div class="card">
+        <button class="primary" id="mic-test">Test microphone</button>
+        <span id="mic-result" class="small" style="margin-left:10px"></span>
+        <div class="level"><div id="mic-level"></div></div>
+      </div>
+      <div data-os="windows">
+        <h3>If it hears nothing</h3>
+        <p class="small">Windows blocks desktop apps from the microphone unless this is on: <b>Settings › Privacy &amp; security › Microphone › Let desktop apps access your microphone</b>. Also check the right input is selected in <b>Settings › System › Sound</b>.</p>
+        <button data-open="windows-mic-privacy">Open microphone settings</button>
+      </div>
+      <div data-os="linux">
+        <h3>If it hears nothing</h3>
+        <p class="small">Murmur records from your default input device (PipeWire or PulseAudio). Choose the right microphone in your desktop's Sound settings or with <code>pavucontrol</code>, and make sure it isn't muted. In a Flatpak or Snap sandbox, the app also needs microphone permission.</p>
+      </div>
+    </div>
+
+    <div class="ob-step" data-step="typing">
+      <h2>Typing into other apps</h2>
+      <div data-os="windows">
+        <p>Nothing to grant on Windows. Murmur watches for <kbd class="hk"></kbd> with a keyboard hook, puts the text on the clipboard, presses <kbd>Ctrl</kbd>+<kbd>V</kbd> for you, then puts your clipboard back.</p>
+        <div class="notice">Windows doesn't let ordinary apps type into apps running <b>as administrator</b> (an elevated terminal, some installers). Dictation won't reach those windows unless Murmur runs as administrator too.</div>
+        <p class="small muted">If Windows SmartScreen warned you when installing: this build isn't code-signed yet. That's expected for a free open-source build.</p>
+      </div>
+      <div data-os="linux-x11">
+        <p>You're on <b>X11</b>, so everything works without setup: Murmur listens for <kbd class="hk"></kbd> globally and pastes with <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> in terminals), then restores your clipboard.</p>
+      </div>
+      <div data-os="linux-wayland">
+        <p>You're on <b>Wayland</b>. Wayland deliberately stops apps from seeing other apps' keystrokes and from typing into them, so Murmur needs two helpers:</p>
+        <div class="card">
+          <div class="check" id="wl-keys"><span class="tick">✓</span><div>
+            <b>Hearing the dictation key</b>
+            <div class="small muted ok-text">Murmur can read your keyboard from <code>/dev/input</code>.</div>
+            <div class="small bad-text">Add yourself to the <code>input</code> group, then log out and back in:
+              <code class="block">sudo usermod -aG input $USER</code>
+              <span class="muted">This lets programs you run read raw keyboard input, which is what Wayland normally prevents. Without it, the key only works while an X11 (XWayland) app has focus.</span></div>
+          </div></div>
+          <div class="check" id="wl-paste"><span class="tick">✓</span><div>
+            <b>Typing the text</b>
+            <div class="small muted ok-text" id="wl-paste-ok"></div>
+            <div class="small bad-text">Install <code>wtype</code> (Sway, Hyprland and other wlroots desktops) or <code>ydotool</code> with its service running (GNOME, KDE). Without one, Murmur copies the text and shows a reminder to press <kbd>Ctrl</kbd>+<kbd>V</kbd>.</div>
+          </div></div>
+        </div>
+        <p class="small muted">Or choose "Ubuntu on Xorg" / "Plasma (X11)" at the login screen, where everything works without these steps.</p>
+      </div>
+    </div>
+
+    <div class="ob-step" data-step="model">
+      <h2>Speech model</h2>
+      <p>Murmur uses OpenAI's Whisper model through whisper.cpp, running entirely on this computer. It downloads once (about 142 MB for the recommended model) and works offline after that.</p>
+      <div class="card">
+        <div id="ob-model-label">…</div>
+        <div class="progress" id="ob-model-progress"><div></div></div>
+        <button id="ob-model-retry" hidden>Try again</button>
+      </div>
+      <p class="small muted">You can keep going while it downloads. A smaller or more accurate model can be picked later in Settings › Speech.</p>
+    </div>
+
+    <div class="ob-step" data-step="cleanup">
+      <h2>Polish (optional)</h2>
+      <p>Murmur always removes "um", "uh" and stutters. It can also tidy punctuation and false starts with a language model.</p>
+      <div class="choices" data-provider-choices></div>
+      <div data-cleanup-panels></div>
+    </div>
+
+    <div class="ob-step" data-step="try">
+      <div data-tutorial></div>
+    </div>
+  </div>
+  <footer>
+    <button id="ob-back">Back</button>
+    <button class="primary" id="ob-next">Next</button>
+  </footer>
+</div>
+
+<!-- ───────────── Settings ───────────── -->
+<div class="app" id="app" hidden>
+  <nav>
+    <div class="brand"><img class="mark" src="icon.png" alt="">Murmur</div>
+    <button data-nav="general">General</button>
+    <button data-nav="speech">Speech</button>
+    <button data-nav="cleanup">Polish</button>
+    <button data-nav="style">Style</button>
+    <button data-nav="dictionary">Dictionary</button>
+    <button data-nav="history">History</button>
+    <button data-nav="tutorial">How to use</button>
+    <button data-nav="about">About</button>
+    <div class="status"><span class="dot" id="status-dot"></span><span id="status-text">…</span></div>
+  </nav>
+  <main>
+    <div class="notice error" id="last-error" hidden></div>
+
+    <section data-section="general">
+      <h2>General</h2>
+      <div class="card">
+        <div class="row"><div class="label">Dictation key<small>Hold to talk. Double-tap for hands-free.</small></div>
+          <select data-setting="hotkey" id="hotkey-select"></select></div>
+        <div class="row"><div class="label">Double-tap for hands-free<small>Keeps listening until you tap the key again.</small></div>
+          <label class="switch"><input type="checkbox" data-setting="doubleTapHandsFree"><span></span></label></div>
+        <div class="row"><div class="label">Add a space after each dictation</div>
+          <label class="switch"><input type="checkbox" data-setting="trailingSpace"><span></span></label></div>
+        <div class="row"><div class="label">Keep recent dictations<small>Stored on this computer only (last 50).</small></div>
+          <label class="switch"><input type="checkbox" data-setting="keepHistory"><span></span></label></div>
+        <div class="row"><div class="label">Open Murmur when you log in</div>
+          <label class="switch"><input type="checkbox" id="launch-at-login"><span></span></label></div>
+      </div>
+      <div class="card" data-os="linux">
+        <div class="row"><div class="label">Keyboard source<small>Wayland hides keys from apps; reading /dev/input works around that. Applies after restarting Murmur. Now using: <b id="key-backend"></b>.</small></div>
+          <select data-setting="linuxKeySource">
+            <option value="auto">Automatic</option><option value="x11">X11</option><option value="evdev">/dev/input</option>
+          </select></div>
+      </div>
+      <div class="card small muted">
+        Hold the key to talk and let go to type. Double-tap for hands-free and tap again to finish. <kbd>Esc</kbd> cancels. Pressing any other key while holding (like <kbd>Ctrl</kbd>+<kbd>C</kbd>) cancels too, so shortcuts keep working.
+      </div>
+    </section>
+
+    <section data-section="speech">
+      <h2>Speech model</h2>
+      <div class="card">
+        <div id="model-label">…</div>
+        <div class="progress" id="model-progress" hidden><div></div></div>
+        <button id="model-retry" hidden>Try again</button>
+      </div>
+      <div class="choices" id="model-choices"></div>
+      <p class="small muted" style="margin-top:12px">English-only Whisper models from the whisper.cpp project, downloaded from Hugging Face and stored in Murmur's data folder.</p>
+    </section>
+
+    <section data-section="cleanup">
+      <h2>Polish</h2>
+      <div class="card">
+        <div class="row"><div class="label">Remove filler sounds<small>"um", "uh", "er", "hmm" and stutters like "the, the". Instant, always local.</small></div>
+          <label class="switch"><input type="checkbox" data-setting="removeFillers"><span></span></label></div>
+        <div class="row"><div class="label">Turn spoken lists into bullet points<small>"First… second… third…" or "bullet point…"</small></div>
+          <label class="switch"><input type="checkbox" data-setting="formatLists"><span></span></label></div>
+        <div class="row"><div class="label">Skip AI polish in AI chats<small>Claude, ChatGPT, Gemini and Perplexity understand raw speech fine, so it's faster to skip.</small></div>
+          <label class="switch"><input type="checkbox" data-setting="skipCleanupInAiChat"><span></span></label></div>
+      </div>
+      <h3>AI polish</h3>
+      <p class="small muted">Removes "like" / "you know", false starts and self-corrections ("at 3, no wait, at 4"), and fixes punctuation. If it fails or changes your meaning, Murmur types the plain transcript instead.</p>
+      <div class="choices" data-provider-choices></div>
+      <div data-cleanup-panels></div>
+    </section>
+
+    <section data-section="style">
+      <h2>Style per app</h2>
+      <p class="muted">How dictations read in each kind of app. Murmur looks at which app has focus when you start talking.</p>
+      <div class="card" id="tones"></div>
+    </section>
+
+    <section data-section="dictionary">
+      <h2>Dictionary</h2>
+      <p class="muted">Names and words Murmur should spell your way. Add the spellings it gets wrong under "Heard as" and they're replaced automatically. These words also steer the speech model.</p>
+      <div class="card">
+        <table class="list" id="vocab"><thead><tr><td><b>Word</b></td><td><b>Heard as</b> <span class="muted small">(comma-separated)</span></td><td></td></tr></thead><tbody></tbody></table>
+        <button id="vocab-add">Add word</button>
+      </div>
+      <h3>Snippets</h3>
+      <p class="small muted">Say the trigger on its own (e.g. "my address") and Murmur types the full text.</p>
+      <div class="card">
+        <table class="list" id="snippets"><thead><tr><td style="width:35%"><b>Say</b></td><td><b>Type</b></td><td></td></tr></thead><tbody></tbody></table>
+        <button id="snippet-add">Add snippet</button>
+      </div>
+    </section>
+
+    <section data-section="history">
+      <h2>Recent dictations</h2>
+      <div class="card" id="history"></div>
+      <button id="history-clear">Clear history</button>
+    </section>
+
+    <section data-section="tutorial">
+      <div data-tutorial></div>
+    </section>
+
+    <section data-section="about">
+      <h2>About Murmur</h2>
+      <div class="card">
+        <p><b>Murmur <span id="version"></span></b> for Windows and Linux. The Mac version lives at <span class="link" data-open="project">github.com/SawarSingh/murmur</span>.</p>
+        <p class="small muted">Speech recognition: whisper.cpp on this computer. Optional polish: Ollama on this computer, or the Claude API (your key, stored in the system credential store).</p>
+      </div>
+      <h3>Good to know on this system</h3>
+      <div class="card small" id="limits"></div>
+    </section>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

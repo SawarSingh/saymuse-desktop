@@ -1,0 +1,44 @@
+[package]
+name = "murmur"
+version = "0.1.0"
+edition = "2021"
+description = "Murmur: hold a key, speak, and your words are typed. Windows and Linux."
+default-run = "murmur"
+
+[lib]
+name = "murmur_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[features]
+default = ["whisper"]
+# On-device speech recognition (whisper.cpp). Needs CMake and a C++ compiler to build.
+whisper = ["dep:whisper-rs"]
+# GPU acceleration for whisper.cpp; off by default so one build runs everywhere.
+vulkan = ["whisper", "whisper-rs/vulkan"]
+
+[dependencies]
+murmur-core = { path = "../crates/murmur-core" }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+cpal = "0.16"
+whisper-rs = { version = "0.15", optional = true }
+rdev = "0.5"
+enigo = "0.5"
+arboard = { version = "3", features = ["wayland-data-control"] }
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+log = "0.4"
+env_logger = "0.11"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = "0.13"
+evdev = "0.13"

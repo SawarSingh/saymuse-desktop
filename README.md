@@ -33,16 +33,21 @@ and expect platform fixes.
 | Local polish through Ollama `qwen2.5:3b` ("lunch at 1, no wait, at 2" → "lunch at 2") | Claude API polish against the live API (request shape and response handling are unit-tested) |
 | Settings window and onboarding load and talk to the Rust side; layout checked in a browser preview | Pill focus behaviour (it must not take focus from the app you're typing in) on Windows/X11/Wayland |
 
-## Install
+## Download
 
-Download the installer from a build of the [workflow](#build-installers-with-github-actions):
+Version 0.1.0 is a **beta**: built and tested on a Mac, not yet on real Windows or Linux machines.
+Please [open an issue](https://github.com/SawarSingh/saymuse-desktop/issues) if something doesn't work.
 
-- **Windows 10/11:** `Saymuse_0.1.0_x64-setup.exe` (per-user install, no admin needed) or the `.msi`.
+- **Windows 10/11 (x64):** [Saymuse-Windows-x64-setup.exe](https://github.com/SawarSingh/saymuse-desktop/releases/latest/download/Saymuse-Windows-x64-setup.exe)
+  (per-user install, no admin needed) or the [.msi](https://github.com/SawarSingh/saymuse-desktop/releases/latest/download/Saymuse-Windows-x64.msi).
   This free build isn't code-signed, so SmartScreen may say "Windows protected your PC": click
   **More info › Run anyway** (once).
-- **Linux (x64):** `.deb` (Debian, Ubuntu, Mint), `.rpm` (Fedora, openSUSE) or the portable `.AppImage`.
+- **Linux (x64):** [AppImage](https://github.com/SawarSingh/saymuse-desktop/releases/latest/download/Saymuse-Linux-x86_64.AppImage) (any distro; `chmod +x` it and run),
+  [.deb](https://github.com/SawarSingh/saymuse-desktop/releases/latest/download/Saymuse-Linux-amd64.deb) (Debian, Ubuntu, Mint) or [.rpm](https://github.com/SawarSingh/saymuse-desktop/releases/latest/download/Saymuse-Linux-x86_64.rpm) (Fedora, openSUSE).
+- **Mac:** [Saymuse for Mac](https://github.com/SawarSingh/saymuse) is a separate native app.
 
-Saymuse starts in the system tray and opens onboarding the first time.
+All releases: [Releases](https://github.com/SawarSingh/saymuse-desktop/releases). Saymuse starts in
+the system tray and opens onboarding the first time.
 
 ## Setup and permissions per OS
 

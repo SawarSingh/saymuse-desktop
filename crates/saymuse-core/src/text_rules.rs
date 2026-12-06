@@ -315,11 +315,54 @@ fn prefix4(s: &str) -> String {
     s.chars().take(4).collect()
 }
 
+/// Spoken numbers, which a cleanup model may rightly write as digits ("ten thirty" → "10:30").
+const NUMBER_WORDS: &[&str] = &[
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+    "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty",
+    "fifty", "sixty", "seventy", "eighty", "ninety", "hundred", "thousand", "million", "billion", "half", "quarter",
+    "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh",
+    "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth",
+    "twentieth", "thirtieth",
+];
+
+pub(crate) fn is_number_word(word: &str) -> bool {
+    NUMBER_WORDS.contains(&word)
+}
+
+/// Phrases a speaker uses to correct themselves ("to Priya, no wait, to Ananya").
+const CORRECTION_MARKERS: &[&[&str]] = &[
+    &["no", "wait"], &["wait", "no"], &["no", "sorry"], &["sorry"], &["i", "mean"], &["or", "rather"],
+    &["actually", "no"], &["no", "no"],
+];
+
+/// Words spoken just before a self-correction (up to three), which a cleanup may rightly drop.
+fn corrected_away(original: &str) -> HashSet<String> {
+    let words = letter_runs(original);
+    let mut out = HashSet::new();
+    for i in 0..words.len() {
+        for marker in CORRECTION_MARKERS {
+            let end = i + marker.len();
+            if end <= words.len() && words[i..end].iter().zip(marker.iter()).all(|(w, m)| w == m) {
+                out.extend(words[i.saturating_sub(3)..i].iter().cloned());
+            }
+        }
+    }
+    out
+}
+
 /// Meaningful words in `original` with no counterpart in `cleaned`. Matching is by the first
-/// four letters, so "fetch" → "fetched" or "10 30" → "10:30" don't count as missing.
+/// four letters, so "fetch" → "fetched" or "10 30" → "10:30" don't count as missing. Spoken
+/// numbers don't count when the cleanup wrote digits, nor do words the speaker corrected away.
 pub fn missing_content_words(original: &str, cleaned: &str) -> Vec<String> {
     let prefixes: HashSet<String> = letter_runs(cleaned).iter().map(|w| prefix4(w)).collect();
-    content_words(original).into_iter().filter(|w| !prefixes.contains(&prefix4(w))).collect()
+    let has_digits = cleaned.chars().any(|c| c.is_ascii_digit());
+    let corrected = corrected_away(original);
+    content_words(original)
+        .into_iter()
+        .filter(|w| !prefixes.contains(&prefix4(w)))
+        .filter(|w| !(has_digits && NUMBER_WORDS.contains(&w.as_str())))
+        .filter(|w| !corrected.contains(w))
+        .collect()
 }
 
 // MARK: Snippets
@@ -672,6 +715,22 @@ mod tests {
         missing.sort();
         assert_eq!(missing, s(&["aligners", "last", "sets"]));
         assert!(missing_content_words(said, kept).is_empty());
+    }
+
+    #[test]
+    fn numbers_written_as_digits_are_not_missing() {
+        assert!(missing_content_words("meet at ten thirty tomorrow morning", "Meet at 10:30 tomorrow morning.").is_empty());
+        // Without digits in the result, a dropped number still counts.
+        assert_eq!(missing_content_words("meet at ten thirty tomorrow morning", "Meet tomorrow morning."), s(&["thirty"]));
+    }
+
+    #[test]
+    fn words_corrected_away_are_not_missing() {
+        let said = "send the invoice to Priya no wait to Ananya by five pm";
+        assert!(missing_content_words(said, "Send the invoice to Ananya by 5 PM.").is_empty());
+        // Without a correction, dropping a name is still caught.
+        let said = "send the invoice to Priya and Ananya by five pm";
+        assert_eq!(missing_content_words(said, "Send the invoice to Ananya by 5 PM."), s(&["priya"]));
     }
 
     #[test]

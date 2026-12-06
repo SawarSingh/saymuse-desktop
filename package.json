@@ -1,7 +1,7 @@
 {
   "name": "saymuse-desktop",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Saymuse push-to-talk dictation for Windows and Linux (Tauri).",
   "scripts": {
     "tauri": "tauri",

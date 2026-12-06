@@ -50,6 +50,7 @@ fn get_state(core: State<'_, CoreState>, app: AppHandle) -> Value {
         "evdevAvailable": hotkey::evdev_available(),
         "pasteTools": { "wtype": which("wtype"), "ydotool": which("ydotool") },
         "hasApiKey": cleanup_http::api_key().is_some(),
+        "hasGeminiKey": cleanup_http::gemini_api_key().is_some(),
         "launchAtLogin": app.autolaunch().is_enabled().unwrap_or(false),
         "history": *core.history.lock().unwrap(),
         "version": env!("CARGO_PKG_VERSION"),
@@ -82,6 +83,16 @@ async fn set_api_key(key: Option<String>) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
         cleanup_http::set_api_key(key.as_deref())?;
         Ok(cleanup_http::api_key().is_some())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn set_gemini_api_key(key: Option<String>) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        cleanup_http::set_gemini_api_key(key.as_deref())?;
+        Ok(cleanup_http::gemini_api_key().is_some())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -153,6 +164,7 @@ fn open_external(target: String) -> Result<(), String> {
     let url = match target.as_str() {
         "ollama" => "https://ollama.com/download",
         "anthropic-console" => "https://console.anthropic.com/settings/keys",
+        "google-ai-studio" => "https://aistudio.google.com/api-keys",
         "project" => "https://github.com/SawarSingh/saymuse",
         "website" => "https://saymuse.vercel.app",
         "windows-mic-privacy" => "ms-settings:privacy-microphone",
@@ -285,6 +297,7 @@ pub fn run() {
             get_state,
             save_settings,
             set_api_key,
+            set_gemini_api_key,
             ollama_status,
             ollama_pull,
             set_launch_at_login,

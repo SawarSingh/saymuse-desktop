@@ -12,7 +12,7 @@ It's a separate codebase that follows the Mac app's behaviour, prompts and safet
 
 - **On-device transcription** with [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (English `base.en` model by default, downloaded once on first run). Audio never leaves the computer.
 - **Filler removal, free and instant:** "um", "uh", "er", "hmm" and stutters ("the, the") are removed with rules, no AI.
-- **Optional AI polish:** a local model through [Ollama](https://ollama.com) (default `qwen2.5:3b`; free, offline) or the Claude API. It removes "like"/"you know", false starts and self-corrections ("at 3, no wait, at 4" → "at 4") and fixes punctuation. Long dictations are polished in pieces, and any piece where the local model adds, drops or swaps words is kept as you said it.
+- **Optional AI polish:** a local model through [Ollama](https://ollama.com) (default `qwen2.5:3b`; free, offline), the Claude API, or the Gemini API (free tier available). It removes "like"/"you know", false starts and self-corrections ("at 3, no wait, at 4" → "at 4") and fixes punctuation. Long dictations are polished in pieces, and any piece where the local model adds, drops or swaps words is kept as you said it.
 - **Spoken lists:** "first…, second…", "number one…", "bullet point…" become a bulleted or numbered list.
 - **Dictionary and snippets:** words Saymuse should spell your way (and their misheard spellings), and trigger phrases that type saved text.
 - **Per-app style:** formal in email and documents, casual in chat apps, based on the focused app (and the page title in browsers).
@@ -27,15 +27,16 @@ and expect platform fixes.
 
 | Verified on macOS (dev machine) | Not verified |
 | --- | --- |
-| `saymuse-core` text pipeline: 48 unit tests pass (`cargo test -p saymuse-core`) | Anything on Windows or Linux: hotkey hook, pasting, tray, pill transparency, microphone, installers |
+| `saymuse-core` text pipeline: 51 unit tests pass (`cargo test -p saymuse-core`); 54 pass with the app tests (`cargo test --workspace`) | Anything on Windows or Linux: hotkey hook, pasting, tray, pill transparency, microphone, installers |
 | Whole app compiles and bundles (`npx tauri build`) | Cross-compiling for Windows/Linux from the Mac (not practical: needs the MSVC toolchain / Linux system libraries) |
 | whisper.cpp transcription of real speech files, filler removal and list formatting (via `saymuse --transcribe`) | The GitHub Actions workflow (written, not run) |
 | Local polish through Ollama `qwen2.5:3b` ("lunch at 1, no wait, at 2" → "lunch at 2") | Claude API polish against the live API (request shape and response handling are unit-tested) |
+| Gemini API polish: request shape, URL handling and response parsing are unit-tested | Gemini API polish against the live API (no key was provided) |
 | Settings window and onboarding load and talk to the Rust side; layout checked in a browser preview | Pill focus behaviour (it must not take focus from the app you're typing in) on Windows/X11/Wayland |
 
 ## Download
 
-Version 0.1.0 is a **beta**: built and tested on a Mac, not yet on real Windows or Linux machines.
+Version 0.1.1 is a **beta**: built and tested on a Mac, not yet on real Windows or Linux machines.
 Please [open an issue](https://github.com/SawarSingh/saymuse-desktop/issues) if something doesn't work.
 
 - **Windows 10/11 (x64):** [Saymuse-Windows-x64-setup.exe](https://github.com/SawarSingh/saymuse-desktop/releases/latest/download/Saymuse-Windows-x64-setup.exe)
@@ -103,6 +104,7 @@ Polish choices (Settings › Polish):
 - **Off:** only the instant filler removal.
 - **On this computer (Ollama):** install Ollama, start it, and click **Download qwen2.5:3b** (1.9 GB) in Saymuse. Free and private. Dictation still works if Ollama isn't running; polish is just skipped.
 - **Claude API:** paste a key from [console.anthropic.com](https://console.anthropic.com/settings/keys). It's stored in Windows Credential Manager or the Secret Service, never in a file. Only the transcript text is sent (model `claude-opus-5-5`, low effort). API usage is billed by Anthropic separately from a Claude Pro/Max plan.
+- **Gemini API:** paste a key from [aistudio.google.com](https://aistudio.google.com/api-keys). It's stored in the same keychain as the Claude key, never in a file. Only the transcript text is sent (default model `gemini-3.5-flash-lite`, which has a free tier). On the free tier, Google may use the text to improve its products and human reviewers may read it, so don't use it for anything private. With billing turned on in AI Studio, Google doesn't use it to improve its products.
 
 Polish is skipped in AI chats (Claude, ChatGPT, Gemini, Perplexity), which understand raw speech
 fine; turn that off in Settings › Polish.
@@ -204,5 +206,5 @@ style learning, start/stop sounds, and the per-dictation few-shot examples.
 
 - Settings: `%APPDATA%\dev.saymuse.Saymuse\settings.json` (Windows), `~/.config/dev.saymuse.Saymuse/` (Linux).
 - Speech models and history: `%APPDATA%\dev.saymuse.Saymuse\` (Windows), `~/.local/share/dev.saymuse.Saymuse/` (Linux).
-- Network use: the one-time model download from Hugging Face; Ollama on `127.0.0.1`; and the Claude API only if you choose it and save a key.
+- Network use: the one-time model download from Hugging Face; Ollama on `127.0.0.1`; and the Claude or Gemini API only if you choose one and save a key. On Gemini's free tier, Google may use the text to improve its products and human reviewers may read it.
 - Renamed from Murmur: on first launch Saymuse moves an existing `app.murmur.desktop` settings/data folder (including downloaded models) to `dev.saymuse.Saymuse`, moves a saved Claude key from the old credential-store entry, and moves launch-at-login over. An old Murmur install is a separate app; uninstall it yourself.

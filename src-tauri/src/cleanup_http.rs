@@ -8,17 +8,18 @@ use std::time::Duration;
 
 const KEYRING_SERVICE: &str = "Saymuse";
 const KEYRING_USER: &str = "anthropic-api-key";
+const GEMINI_KEYRING_USER: &str = "gemini-api-key";
 
-fn entry() -> Result<keyring::Entry, String> {
-    keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER).map_err(|e| e.to_string())
+fn key_entry(user: &str) -> Result<keyring::Entry, String> {
+    keyring::Entry::new(KEYRING_SERVICE, user).map_err(|e| e.to_string())
 }
 
-pub fn api_key() -> Option<String> {
-    entry().ok()?.get_password().ok().filter(|k| !k.trim().is_empty())
+fn stored_key(user: &str) -> Option<String> {
+    key_entry(user).ok()?.get_password().ok().filter(|k| !k.trim().is_empty())
 }
 
-pub fn set_api_key(key: Option<&str>) -> Result<(), String> {
-    let entry = entry()?;
+fn store_key(user: &str, key: Option<&str>) -> Result<(), String> {
+    let entry = key_entry(user)?;
     match key.map(str::trim).filter(|k| !k.is_empty()) {
         Some(k) => entry.set_password(k).map_err(|e| format!("Couldn't save the key in the system keychain: {e}")),
         None => match entry.delete_credential() {
@@ -26,6 +27,22 @@ pub fn set_api_key(key: Option<&str>) -> Result<(), String> {
             Err(e) => Err(e.to_string()),
         },
     }
+}
+
+pub fn api_key() -> Option<String> {
+    stored_key(KEYRING_USER)
+}
+
+pub fn set_api_key(key: Option<&str>) -> Result<(), String> {
+    store_key(KEYRING_USER, key)
+}
+
+pub fn gemini_api_key() -> Option<String> {
+    stored_key(GEMINI_KEYRING_USER)
+}
+
+pub fn set_gemini_api_key(key: Option<&str>) -> Result<(), String> {
+    store_key(GEMINI_KEYRING_USER, key)
 }
 
 fn client(timeout: Duration) -> reqwest::blocking::Client {
@@ -44,6 +61,19 @@ pub fn claude(transcript: &str, key: &str, ctx: &CleanupContext) -> Result<Strin
     let status = response.status().as_u16();
     let body: Value = response.json().unwrap_or(Value::Null);
     cleanup::parse_claude_response(status, &body)
+}
+
+pub fn gemini(transcript: &str, key: &str, model: &str, ctx: &CleanupContext) -> Result<String, CleanupError> {
+    let response = client(Duration::from_secs(25))
+        .post(cleanup::gemini_url(model))
+        .header("x-goog-api-key", key)
+        .json(&cleanup::gemini_request_body(transcript, ctx))
+        .send()
+        .map_err(|e| CleanupError::Message(format!("Couldn't reach the Gemini API: {e}")))?;
+    let status = response.status().as_u16();
+    let body: Value = response.json().unwrap_or(Value::Null);
+    let text = cleanup::parse_gemini_response(status, &body)?;
+    cleanup::sanitize(&text, transcript, &ctx.vocabulary)
 }
 
 fn ollama_post(path: &str, body: &Value, timeout: Duration) -> Result<Value, CleanupError> {

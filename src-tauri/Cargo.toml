@@ -1,6 +1,6 @@
 [package]
 name = "saymuse"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Saymuse: hold a key, speak, and your words are typed. Windows and Linux."
 default-run = "saymuse"

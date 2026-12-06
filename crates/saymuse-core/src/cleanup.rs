@@ -305,13 +305,13 @@ pub fn sanitize(output: &str, original: &str, allowed_words: &[String]) -> Resul
         t = c.as_str().to_string();
     }
     if t.is_empty() {
-        return Err(CleanupError::Message("The local model returned nothing.".into()));
+        return Err(CleanupError::Message("The cleanup model returned nothing.".into()));
     }
     let (out_len, orig_len) = (t.chars().count(), original.chars().count());
     let ratio = out_len as f64 / orig_len.max(1) as f64;
     if !((ratio <= 1.4 || out_len <= orig_len + 25) && (ratio >= 0.35 || orig_len < 20)) {
         return Err(CleanupError::Rejected(
-            "The local model rewrote the text instead of cleaning it, so the transcript was kept.".into(),
+            "The cleanup model rewrote the text instead of cleaning it, so the transcript was kept.".into(),
         ));
     }
     // Cleanup mostly deletes, so nearly every word in the result should come from what was said.
@@ -319,14 +319,21 @@ pub fn sanitize(output: &str, original: &str, allowed_words: &[String]) -> Resul
     let allowed: HashSet<String> = allowed_words.iter().flat_map(|w| words(w)).collect();
     let said: HashSet<&String> = said_words.iter().chain(allowed.iter()).collect();
     let result = words(&t);
-    let invented = result.iter().filter(|w| !said.contains(w) && !GLUE_WORDS.contains(&w.as_str())).count();
+    // Digits for spoken numbers ("ten thirty" → "10:30") and AM/PM are rewrites, not new content.
+    let spoke_numbers = said_words.iter().any(|w| text_rules::is_number_word(w));
+    let invented = result
+        .iter()
+        .filter(|w| !said.contains(w) && !GLUE_WORDS.contains(&w.as_str()))
+        .filter(|w| !(spoke_numbers && w.chars().all(|c| c.is_ascii_digit())))
+        .filter(|w| !matches!(w.as_str(), "am" | "pm"))
+        .count();
     if result.len() >= 6 && invented as f64 / result.len() as f64 > 0.2 {
-        return Err(CleanupError::Rejected("The local model reworded the text, so the transcript was kept.".into()));
+        return Err(CleanupError::Rejected("The cleanup model reworded the text, so the transcript was kept.".into()));
     }
     // Swapping in a different name or product ("open code" → "OpenAI") changes the meaning.
     if let Some(name) = invented_name(&t, &said_words, &allowed) {
         return Err(CleanupError::Rejected(format!(
-            "The local model changed “{name}”, so the transcript was kept. Add the right spelling to your Dictionary."
+            "The cleanup model changed “{name}”, so the transcript was kept. Add the right spelling to your Dictionary."
         )));
     }
     // …and it must not drop things that were said.
@@ -334,7 +341,7 @@ pub fn sanitize(output: &str, original: &str, allowed_words: &[String]) -> Resul
     let content = text_rules::content_words(original);
     if missing.len() >= 3 || (missing.len() >= 2 && missing.len() as f64 / content.len().max(1) as f64 >= 0.3) {
         return Err(CleanupError::Rejected(format!(
-            "The local model left out “{}”, so the transcript was kept.",
+            "The cleanup model left out “{}”, so the transcript was kept.",
             missing.join(", ")
         )));
     }
@@ -354,6 +361,10 @@ fn invented_name(text: &str, said_words: &[String], allowed: &HashSet<String>) -
         let word = crate::trim_punct(tokens[i]);
         let Some(first) = word.chars().next() else { continue };
         if !first.is_uppercase() || word == "I" || word.starts_with("I'") || word.starts_with("I’") {
+            continue;
+        }
+        // Time markers a cleanup adds when it writes "ten thirty" as "10:30 AM".
+        if matches!(word.to_lowercase().as_str(), "am" | "pm" | "a.m" | "p.m") {
             continue;
         }
         let parts = words(word);
@@ -426,6 +437,21 @@ mod tests {
         let kept = "And then I went to my dentist appointment, which was at 10:30 AM. I went there and got my last sets of aligners.";
         assert!(matches!(sanitize(dropped, said, &[]), Err(CleanupError::Rejected(_))));
         assert_eq!(sanitize(kept, said, &[]).unwrap(), kept);
+    }
+
+    #[test]
+    fn accepts_digits_corrections_and_am_pm() {
+        let said = "So the plan for tomorrow is, we meet the client at ten thirty at their office in Gurgaon, then, after that I need to review the Saymuse pull request and, send the invoice to Priya no wait to Ananya by five pm";
+        let gemini = "So the plan for tomorrow is: we meet the client at 10:30 AM at their office in Gurgaon. After that, I need to review the Saymuse pull request and send the invoice to Ananya by 5 PM.";
+        assert_eq!(sanitize(gemini, said, &[]).unwrap(), gemini);
+        assert_eq!(sanitize("Call me at 9:30 AM.", "call me at nine thirty", &[]).unwrap(), "Call me at 9:30 AM.");
+    }
+
+    #[test]
+    fn still_rejects_a_dropped_name_without_a_correction() {
+        let said = "please send the invoice to Priya and Ananya by five pm tomorrow along with the receipts";
+        let dropped = "Please send the invoice to Ananya by 5 PM tomorrow.";
+        assert!(matches!(sanitize(dropped, said, &[]), Err(CleanupError::Rejected(_))));
     }
 
     #[test]
